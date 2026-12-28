@@ -23,6 +23,67 @@
   const refAudioInput = document.getElementById('cfg-ref-audio');
   const refAudioInfo = document.getElementById('cfg-audio-info');
   const refAudioPreview = document.getElementById('cfg-audio-preview');
+  const refAudioDownload = document.getElementById('cfg-audio-download');
+  const recStartBtn = document.getElementById('btn-rec-start');
+  const recStopBtn = document.getElementById('btn-rec-stop');
+  const recStatusEl = document.getElementById('cfg-rec-status');
+  const VOICE_DB = 'lexai_voice_db_v1';
+  const VOICE_STORE = 'clips';
+  let recTimerId = 0;
+  let recStartedAt = 0;
+  let currentAudioUrl = '';
+
+  function openVoiceDb() {
+    return new Promise((resolve, reject) => {
+      if (!window.indexedDB) return reject(new Error('IndexedDB no disponible'));
+      const req = window.indexedDB.open(VOICE_DB, 1);
+      req.onupgradeneeded = () => {
+        if (!req.result.objectStoreNames.contains(VOICE_STORE)) {
+          req.result.createObjectStore(VOICE_STORE);
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function saveVoiceClip(meta) {
+    try {
+      const db = await openVoiceDb();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(VOICE_STORE, 'readwrite');
+        tx.objectStore(VOICE_STORE).put(meta, 'ref_voice');
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    } catch {
+      // Silencioso si el navegador bloquea IndexedDB
+    }
+  }
+
+  async function loadVoiceClip() {
+    try {
+      const db = await openVoiceDb();
+      return await new Promise((resolve) => {
+        const tx = db.transaction(VOICE_STORE, 'readonly');
+        const req = tx.objectStore(VOICE_STORE).get('ref_voice');
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => resolve(null);
+      });
+    } catch {
+      return null;
+    }
+  }
+
+  function showAudioClip(blob, label) {
+    if (currentAudioUrl) URL.revokeObjectURL(currentAudioUrl);
+    currentAudioUrl = URL.createObjectURL(blob);
+    refAudioPreview.src = currentAudioUrl;
+    refAudioPreview.hidden = false;
+    refAudioDownload.href = currentAudioUrl;
+    refAudioDownload.hidden = false;
+    refAudioInfo.textContent = label;
+  }
 
   const DEFAULT_SETTINGS = {
     voice_id: 'lexsank',
@@ -326,18 +387,51 @@
     showToast('Token borrado');
   });
 
-  refAudioInput.addEventListener('change', () => {
+  recStartBtn.addEventListener('click', async () => {
+    try {
+      await window.LexaiWavRecorder.start();
+      recStartBtn.disabled = true;
+      recStopBtn.disabled = false;
+      recStartedAt = Date.now();
+      recStatusEl.textContent = 'Grabando… 00:00 (ideal: 10–30 s)';
+      recTimerId = window.setInterval(() => {
+        const sec = Math.floor((Date.now() - recStartedAt) / 1000);
+        const mm = String(Math.floor(sec / 60)).padStart(2, '0');
+        const ss = String(sec % 60).padStart(2, '0');
+        recStatusEl.textContent = `Grabando… ${mm}:${ss} (ideal: 10–30 s)`;
+      }, 500);
+    } catch (err) {
+      recStatusEl.textContent = err && err.message ? err.message : 'No se pudo iniciar el micrófono.';
+      showToast('Permite el acceso al micrófono');
+    }
+  });
+
+  recStopBtn.addEventListener('click', async () => {
+    window.clearInterval(recTimerId);
+    recStopBtn.disabled = true;
+    const res = await window.LexaiWavRecorder.stop();
+    recStartBtn.disabled = false;
+    if (!res || !res.blob) return;
+    const kb = (res.blob.size / 1024).toFixed(1);
+    const label = `WAV PCM16 · ${res.durationSec}s · ${res.sampleRate} Hz mono · ${kb} KB (guardado en app)`;
+    showAudioClip(res.blob, label);
+    recStatusEl.textContent = `Grabación lista (${res.durationSec}s).`;
+    await saveVoiceClip({ blob: res.blob, label, saved_at: new Date().toISOString() });
+    showToast('Voz guardada en formato WAV');
+  });
+
+  refAudioInput.addEventListener('change', async () => {
     const file = refAudioInput.files && refAudioInput.files[0];
     if (!file) {
-      refAudioInfo.textContent = 'Sin audio seleccionado.';
+      refAudioInfo.textContent = 'Sin audio guardado.';
       refAudioPreview.hidden = true;
+      refAudioDownload.hidden = true;
       return;
     }
     const kb = (file.size / 1024).toFixed(1);
-    refAudioInfo.textContent = `${file.name} (${kb} KB) — listo para vista previa local`;
-    const objectUrl = URL.createObjectURL(file);
-    refAudioPreview.src = objectUrl;
-    refAudioPreview.hidden = false;
+    const label = `${file.name} (${kb} KB) — guardado en app`;
+    showAudioClip(file, label);
+    await saveVoiceClip({ blob: file, label, saved_at: new Date().toISOString() });
   });
 
   document.getElementById('form-settings').addEventListener('submit', (e) => {
@@ -398,6 +492,11 @@
 
   tokenInput.value = window.localStorage.getItem(TOKEN_KEY) || '';
   applySettingsToForm(loadSettings());
+  void loadVoiceClip().then((saved) => {
+    if (saved && saved.blob) {
+      showAudioClip(saved.blob, saved.label || 'Audio WAV guardado en app');
+    }
+  });
   updateNetworkUI();
   renderQueue(loadQueue());
 })();

@@ -30,5 +30,5 @@ Local-first cognitive assistant backend (FastAPI + SQLite WAL) with hybrid failo
 - `app/modules/media_ai.py` — IA media (`/api/v1/tts/synthesize` y `/api/v1/vision/receipt`, protegidos con Bearer).
 - `colab/lexai_colab_server.ipynb` — Colab GPU T4 FastAPI server + Cloudflare Tunnel.
 - `cpanel_mirror/` — lightweight PHP 8+ / SQLite WAL 24/7 contingency mirror deployed to `https://ia.lexsank.xyz` (`/public_html/ia`): `index.php`, `src/Db.php`, `src/Security.php`, `.htaccess`, `data/.htaccess`, `config.example.php` (`config.local.php` gitignored).
-- `cpanel_mirror/pwa/` — offline-first mobile PWA deployed to `https://ia.lexsank.xyz/pwa/` (`index.html`, `styles.css`, `app.js`, `sw.js`, `manifest.webmanifest`, `icon.svg`, `.htaccess` same-origin CSP).
+- `cpanel_mirror/pwa/` — offline-first mobile PWA v4 deployed to `https://ia.lexsank.xyz/pwa/` (`index.html`, `styles.css`, `wav_recorder.js`, `app.js`, `sw.js`, `manifest.webmanifest`, `icon.svg`, `.htaccess` same-origin CSP with `media-src 'self' blob:`).
 - `tests/test_health_and_ddns.py`, `tests/test_phase2_modules.py`, `tests/test_phase3_modules.py`, `tests/test_mirror_sync.py` — isolated pytest suites (15 tests passing).

@@ -236,10 +236,19 @@
           <textarea id="cfg-ref-text" maxlength="600" placeholder="Transcripción exacta del audio WAV de 10–30 s..."></textarea>
         </div>
         <div class="field">
-          <label for="cfg-ref-audio">Audio de referencia (.wav local para vista previa)</label>
+          <label>Grabación directa WAV (PCM 16-bit, 24 kHz mono — recomendado 10–30 s)</label>
+          <div class="field-row">
+            <button class="btn btn-primary" id="btn-rec-start" type="button">Grabar voz</button>
+            <button class="btn btn-danger" id="btn-rec-stop" type="button" disabled>Detener</button>
+          </div>
+          <p class="hint" id="cfg-rec-status">Listo para grabar desde el micrófono.</p>
+        </div>
+        <div class="field">
+          <label for="cfg-ref-audio">O seleccionar archivo .wav existente</label>
           <input id="cfg-ref-audio" type="file" accept="audio/wav,audio/x-wav,.wav">
-          <p class="hint" id="cfg-audio-info">Sin audio seleccionado.</p>
+          <p class="hint" id="cfg-audio-info">Sin audio guardado.</p>
           <audio id="cfg-audio-preview" class="audio-preview" controls hidden></audio>
+          <a id="cfg-audio-download" class="btn btn-secondary" download="lexsank_ref_voice.wav" hidden>Descargar .wav</a>
         </div>
 
         <h2 class="section-title">Preferencias generales</h2>
@@ -287,6 +296,7 @@
   </main>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="/pwa/wav_recorder.js" defer></script>
   <script src="/pwa/app.js" defer></script>
 </body>
 </html>
