@@ -1,7 +1,7 @@
 // LexSank - lexsank@lexsank.xyz - http://lexsank.xyz
 // Creado: 2026-12-28 | Editado: 2026-12-28
 
-const CACHE_NAME = 'lexai-pwa-v2';
+const CACHE_NAME = 'lexai-pwa-v3';
 const SHELL_ASSETS = [
   '/pwa/',
   '/pwa/index.html',

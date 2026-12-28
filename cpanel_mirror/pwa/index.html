@@ -30,6 +30,7 @@
       <button class="tab-btn" role="tab" id="tab-finance" aria-controls="panel-finance" aria-selected="false" type="button">Gasto</button>
       <button class="tab-btn" role="tab" id="tab-somatic" aria-controls="panel-somatic" aria-selected="false" type="button">Cuerpo</button>
       <button class="tab-btn" role="tab" id="tab-note" aria-controls="panel-note" aria-selected="false" type="button">Nota</button>
+      <button class="tab-btn" role="tab" id="tab-settings" aria-controls="panel-settings" aria-selected="false" type="button">Ajustes</button>
     </div>
 
     <section class="panel" id="panel-task" role="tabpanel" aria-labelledby="tab-task">
@@ -190,23 +191,99 @@
       </form>
     </section>
 
+    <section class="panel" id="panel-settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
+      <form id="form-settings">
+        <h2 class="section-title">Sincronización y Token</h2>
+        <div class="field">
+          <label for="mobile-token">MOBILE_SYNC_TOKEN (solo en este dispositivo)</label>
+          <input id="mobile-token" type="password" autocomplete="off" placeholder="Pega tu MOBILE_SYNC_TOKEN">
+        </div>
+        <div class="field-row">
+          <button class="btn btn-secondary" id="btn-save-token" type="button">Guardar token</button>
+          <button class="btn btn-danger" id="btn-clear-token" type="button">Borrar token</button>
+        </div>
+
+        <h2 class="section-title">Voz (Qwen3-TTS)</h2>
+        <div class="field-row">
+          <div class="field">
+            <label for="cfg-voice-id">Voice ID</label>
+            <input id="cfg-voice-id" type="text" maxlength="48" placeholder="lexsank">
+          </div>
+          <div class="field">
+            <label for="cfg-tts-mode">Modo TTS</label>
+            <select id="cfg-tts-mode">
+              <option value="colab">Colab GPU T4</option>
+              <option value="auto">Automático</option>
+              <option value="local">Local</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="cfg-tts-lang">Idioma</label>
+            <select id="cfg-tts-lang">
+              <option value="es">Español</option>
+              <option value="en">Inglés</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="cfg-colab-url">URL Colab (opcional)</label>
+            <input id="cfg-colab-url" type="text" maxlength="200" placeholder="https://....lhr.life">
+          </div>
+        </div>
+        <div class="field">
+          <label for="cfg-ref-text">Texto de referencia (ref_text)</label>
+          <textarea id="cfg-ref-text" maxlength="600" placeholder="Transcripción exacta del audio WAV de 10–30 s..."></textarea>
+        </div>
+        <div class="field">
+          <label for="cfg-ref-audio">Audio de referencia (.wav local para vista previa)</label>
+          <input id="cfg-ref-audio" type="file" accept="audio/wav,audio/x-wav,.wav">
+          <p class="hint" id="cfg-audio-info">Sin audio seleccionado.</p>
+          <audio id="cfg-audio-preview" class="audio-preview" controls hidden></audio>
+        </div>
+
+        <h2 class="section-title">Preferencias generales</h2>
+        <div class="field">
+          <label for="cfg-local-url">URL Nodo local</label>
+          <input id="cfg-local-url" type="text" maxlength="200" placeholder="https://localpc.lexsank.xyz">
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="cfg-currency">Moneda por defecto</label>
+            <select id="cfg-currency">
+              <option value="USD">USD</option>
+              <option value="USDT">USDT</option>
+              <option value="VES">VES</option>
+              <option value="COP">COP</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="cfg-scope">Ámbito por defecto</label>
+            <select id="cfg-scope">
+              <option value="private">Privado</option>
+              <option value="work">Trabajo</option>
+              <option value="family">Familia</option>
+              <option value="partner">Pareja</option>
+              <option value="public_sales">Ventas</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn btn-primary" type="submit">Guardar y sincronizar ajustes</button>
+
+        <h2 class="section-title">Mantenimiento offline</h2>
+        <div class="field-row">
+          <button class="btn btn-secondary" id="btn-settings-sync" type="button">Forzar sync</button>
+          <button class="btn btn-danger" id="btn-clear-queue" type="button">Vaciar cola</button>
+        </div>
+      </form>
+    </section>
+
     <section class="sync-bar" aria-label="Estado de sincronización">
       <div class="sync-meta" id="queue-count">0 pendiente(s)</div>
       <button class="btn btn-secondary" id="btn-sync" type="button">Sincronizar</button>
     </section>
 
     <ul class="queue-list" id="queue-list" aria-label="Cola local reciente"></ul>
-
-    <details class="settings">
-      <summary>Ajustes de sincronización</summary>
-      <div class="settings-body">
-        <div class="field">
-          <label for="mobile-token">MOBILE_SYNC_TOKEN (solo en este dispositivo)</label>
-          <input id="mobile-token" type="password" autocomplete="off" placeholder="Pega tu MOBILE_SYNC_TOKEN">
-        </div>
-        <button class="btn btn-secondary" id="btn-save-token" type="button">Guardar token</button>
-      </div>
-    </details>
   </main>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>

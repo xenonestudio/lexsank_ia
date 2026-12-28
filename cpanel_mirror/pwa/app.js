@@ -6,6 +6,7 @@
 
   const QUEUE_KEY = 'lexai_offline_queue_v1';
   const TOKEN_KEY = 'lexai_mobile_sync_token_v1';
+  const SETTINGS_KEY = 'lexai_settings_v1';
   const SYNC_ENDPOINT = '/api/v1/sync/queue';
 
   const netChip = document.getElementById('net-chip');
@@ -16,6 +17,45 @@
   const toastEl = document.getElementById('toast');
   const tokenInput = document.getElementById('mobile-token');
   const saveTokenBtn = document.getElementById('btn-save-token');
+  const clearTokenBtn = document.getElementById('btn-clear-token');
+  const clearQueueBtn = document.getElementById('btn-clear-queue');
+  const settingsSyncBtn = document.getElementById('btn-settings-sync');
+  const refAudioInput = document.getElementById('cfg-ref-audio');
+  const refAudioInfo = document.getElementById('cfg-audio-info');
+  const refAudioPreview = document.getElementById('cfg-audio-preview');
+
+  const DEFAULT_SETTINGS = {
+    voice_id: 'lexsank',
+    tts_mode: 'colab',
+    tts_lang: 'es',
+    colab_url: '',
+    ref_text: '',
+    local_url: 'https://localpc.lexsank.xyz',
+    default_currency: 'USD',
+    default_scope: 'private',
+  };
+
+  function loadSettings() {
+    try {
+      const raw = window.localStorage.getItem(SETTINGS_KEY);
+      return raw ? { ...DEFAULT_SETTINGS, ...JSON.parse(raw) } : { ...DEFAULT_SETTINGS };
+    } catch {
+      return { ...DEFAULT_SETTINGS };
+    }
+  }
+
+  function applySettingsToForm(cfg) {
+    document.getElementById('cfg-voice-id').value = cfg.voice_id;
+    document.getElementById('cfg-tts-mode').value = cfg.tts_mode;
+    document.getElementById('cfg-tts-lang').value = cfg.tts_lang;
+    document.getElementById('cfg-colab-url').value = cfg.colab_url;
+    document.getElementById('cfg-ref-text').value = cfg.ref_text;
+    document.getElementById('cfg-local-url').value = cfg.local_url;
+    document.getElementById('cfg-currency').value = cfg.default_currency;
+    document.getElementById('cfg-scope').value = cfg.default_scope;
+    const finCurrency = document.getElementById('fin-currency');
+    if (finCurrency) finCurrency.value = cfg.default_currency;
+  }
 
   let toastTimer = 0;
 
@@ -280,6 +320,69 @@
     showToast('Token guardado solo en este dispositivo');
   });
 
+  clearTokenBtn.addEventListener('click', () => {
+    window.localStorage.removeItem(TOKEN_KEY);
+    tokenInput.value = '';
+    showToast('Token borrado');
+  });
+
+  refAudioInput.addEventListener('change', () => {
+    const file = refAudioInput.files && refAudioInput.files[0];
+    if (!file) {
+      refAudioInfo.textContent = 'Sin audio seleccionado.';
+      refAudioPreview.hidden = true;
+      return;
+    }
+    const kb = (file.size / 1024).toFixed(1);
+    refAudioInfo.textContent = `${file.name} (${kb} KB) — listo para vista previa local`;
+    const objectUrl = URL.createObjectURL(file);
+    refAudioPreview.src = objectUrl;
+    refAudioPreview.hidden = false;
+  });
+
+  document.getElementById('form-settings').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const cfg = {
+      voice_id: document.getElementById('cfg-voice-id').value.trim() || 'lexsank',
+      tts_mode: document.getElementById('cfg-tts-mode').value,
+      tts_lang: document.getElementById('cfg-tts-lang').value,
+      colab_url: document.getElementById('cfg-colab-url').value.trim(),
+      ref_text: document.getElementById('cfg-ref-text').value.trim(),
+      local_url: document.getElementById('cfg-local-url').value.trim() || 'https://localpc.lexsank.xyz',
+      default_currency: document.getElementById('cfg-currency').value,
+      default_scope: document.getElementById('cfg-scope').value,
+    };
+    window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(cfg));
+    applySettingsToForm(cfg);
+    enqueue(
+      'context_kv',
+      {
+        key: 'voice_and_app_settings',
+        value: { ...cfg, updated_at: new Date().toISOString() },
+      },
+      'private'
+    );
+    showToast('Ajustes y voz guardados');
+  });
+
+  settingsSyncBtn.addEventListener('click', () => void flushQueue());
+  let confirmClearArmed = false;
+  clearQueueBtn.addEventListener('click', () => {
+    if (!confirmClearArmed) {
+      confirmClearArmed = true;
+      clearQueueBtn.textContent = 'Confirmar vaciado';
+      window.setTimeout(() => {
+        confirmClearArmed = false;
+        clearQueueBtn.textContent = 'Vaciar cola';
+      }, 3500);
+      return;
+    }
+    confirmClearArmed = false;
+    clearQueueBtn.textContent = 'Vaciar cola';
+    saveQueue([]);
+    showToast('Cola local vaciada');
+  });
+
   syncBtn.addEventListener('click', () => void flushQueue());
   window.addEventListener('online', () => {
     updateNetworkUI();
@@ -294,6 +397,7 @@
   }
 
   tokenInput.value = window.localStorage.getItem(TOKEN_KEY) || '';
+  applySettingsToForm(loadSettings());
   updateNetworkUI();
   renderQueue(loadQueue());
 })();
