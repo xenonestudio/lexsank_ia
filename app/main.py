@@ -14,11 +14,16 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.clients.colab_client import ColabAPIClient
 from app.clients.cpanel_client import CPanelMirrorClient
+from app.clients.drive_client import DriveClient
 from app.clients.tts_client import TTSClient
 from app.config import Settings, get_settings
 from app.core.context_engine import ContextEngine
 from app.core.orchestrator import Orchestrator
-from app.core.security import SECURITY_HEADERS, require_admin_telemetry_token, require_api_token
+from app.core.security import (
+    SECURITY_HEADERS,
+    require_admin_telemetry_token,
+    require_mobile_or_admin_token,
+)
 from app.modules.conflicts import router as conflicts_router
 from app.modules.daily_check import router as daily_check_router
 from app.modules.debts_favors import router as debts_favors_router
@@ -69,6 +74,10 @@ def create_app(
         api_token=settings.CPANEL_API_TOKEN,
         timeout_s=settings.CPANEL_REQUEST_TIMEOUT_S,
     )
+    drive_client = DriveClient(
+        folder_id=settings.GOOGLE_DRIVE_FOLDER_ID,
+        credentials_path=settings.GOOGLE_APPLICATION_CREDENTIALS,
+    )
     orchestrator = Orchestrator(
         settings=settings,
         store=store,
@@ -113,6 +122,7 @@ def create_app(
     app.state.context_engine = context_engine
     app.state.orchestrator = orchestrator
     app.state.colab_client = colab_client
+    app.state.drive_client = drive_client
     app.state.tts_client = tts_client
     app.state.ddns_updater = ddns_updater
     app.state.mirror_sync = mirror_sync
@@ -200,21 +210,31 @@ def create_app(
         )
         return ApiEnvelope(ok=True, data=payload)
 
-    _api_auth = [Depends(require_api_token)]
+    @app.post(
+        "/api/v1/backup/drive",
+        response_model=ApiEnvelope[dict[str, Any]],
+        dependencies=[Depends(require_admin_telemetry_token)],
+    )
+    async def backup_drive_snapshot() -> ApiEnvelope[dict[str, Any]]:
+        result = drive_client.write_local_backup(store)
+        return ApiEnvelope(ok=True, data=result)
+
+    _mobile_or_admin = [Depends(require_mobile_or_admin_token)]
+    _admin_only = [Depends(require_admin_telemetry_token)]
+
+    for module_router in (tasks_work_router, daily_check_router, finance_router, somatic_router):
+        app.include_router(module_router, dependencies=_mobile_or_admin)
+
     for module_router in (
-        tasks_work_router,
         debts_favors_router,
-        daily_check_router,
         mobility_router,
-        finance_router,
         decisions_router,
         social_graph_router,
         conflicts_router,
-        somatic_router,
         metacognition_router,
         media_ai_router,
     ):
-        app.include_router(module_router, dependencies=_api_auth)
+        app.include_router(module_router, dependencies=_admin_only)
 
     return app
 

@@ -35,20 +35,20 @@ def require_admin_telemetry_token(
     request: Request,
     authorization: str | None = Header(default=None),
 ) -> None:
-    """Protege /api/v1/telemetry y rutas internas con TELEMETRY_ADMIN_TOKEN."""
+    """Exige exclusivamente TELEMETRY_ADMIN_TOKEN (rutas admin, conflictos, metacognición, backup)."""
     settings: Settings = request.app.state.settings
     if not verify_bearer_token(authorization, settings.TELEMETRY_ADMIN_TOKEN):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Token de telemetría inválido o ausente.",
+            detail="Se requiere token de administrador válido.",
         )
 
 
-def require_api_token(
+def require_mobile_or_admin_token(
     request: Request,
     authorization: str | None = Header(default=None),
 ) -> None:
-    """Protege los módulos M1–M11 y rutas IA con Bearer válido."""
+    """Permite MOBILE_SYNC_TOKEN o TELEMETRY_ADMIN_TOKEN en captura móvil (M1/M3/M5/M10)."""
     settings: Settings = request.app.state.settings
     allowed = (settings.TELEMETRY_ADMIN_TOKEN, settings.MOBILE_SYNC_TOKEN)
     if not any(verify_bearer_token(authorization, tok) for tok in allowed if tok):
@@ -56,6 +56,9 @@ def require_api_token(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Token de API inválido o ausente.",
         )
+
+
+require_api_token = require_admin_telemetry_token
 
 
 def filter_by_visibility_scope(

@@ -43,6 +43,25 @@ def test_m1_m5_and_media_require_bearer_auth(tmp_path: Path) -> None:
         headers={"Authorization": "Bearer test-mobile-token"},
     )
     assert mobile.get("/api/v1/tasks").status_code == 200
+    assert mobile.get("/api/v1/daily-checks").status_code == 200
+    assert mobile.get("/api/v1/finance/summary").status_code == 200
+    assert mobile.get("/api/v1/somatic/latest").status_code == 200
+    # Token móvil NO accede a módulos admin/estratégicos ni backup ni IA
+    assert mobile.get("/api/v1/conflicts").status_code == 401
+    assert mobile.get("/api/v1/metacognition").status_code == 401
+    assert mobile.post("/api/v1/backup/drive").status_code == 401
+    assert mobile.post("/api/v1/tts/synthesize", json={"voice_id": "v1", "text": "hola"}).status_code == 401
+
+    admin = TestClient(
+        create_app(settings, start_background_workers=False),
+        headers={"Authorization": "Bearer test-admin-token"},
+    )
+    bkp = admin.post("/api/v1/backup/drive")
+    assert bkp.status_code == 200
+    assert bkp.json()["data"]["folder_id"] == "1OwCTlX2i-1u0LruhilXifP7jHdnfACtp"
+    snap_path = Path(bkp.json()["data"]["local_snapshot"])
+    assert snap_path.is_file()
+    snap_path.unlink(missing_ok=True)
 
 
 def test_m1_tasks_crud_and_idempotency(tmp_path: Path) -> None:

@@ -6,13 +6,15 @@ Local-first cognitive assistant backend (FastAPI + SQLite WAL) with hybrid failo
 - `app/main.py` — `create_app()`, `app`, lifespan, CORS, security headers, `/api/v1/health`, `/api/v1/ddns/status`, `/api/v1/orchestrate/status`, `/api/v1/telemetry`.
 - `app/config.py` — `Settings` (Pydantic BaseSettings), `get_settings()`.
 - `app/storage/schemas.py` — `ApiEnvelope[T]`, `HealthPublicPayload`, `TelemetryPayload`, `DdnsStatusPayload`, `JobRunRecord`, `VisibilityScope`.
-- `app/storage/db.py` — `SQLiteStore` (WAL, `busy_timeout`, `foreign_keys=ON`, `job_locks`, `job_runs`, `request_metrics`, `context_kv`).
-- `app/core/security.py` — `verify_bearer_token()`, `require_admin_telemetry_token()`, `require_api_token()`, `filter_by_visibility_scope()`, `sanitize_error_code()`, `SECURITY_HEADERS`.
+- `app/storage/migrations.py` — `SCHEMA_SQL` (17 tablas SQLite WAL aditivas con índices FK).
+- `app/storage/db.py` — `SQLiteStore` (WAL, `busy_timeout`, `foreign_keys=ON`, `job_locks`, `job_runs`, `request_metrics`, `idempotency_keys`).
+- `app/core/security.py` — `verify_bearer_token()`, `require_admin_telemetry_token()`, `require_mobile_or_admin_token()`, `require_api_token`, `filter_by_visibility_scope()`, `sanitize_error_code()`, `SECURITY_HEADERS`.
 - `app/core/context_engine.py` — `ContextEngine` (scoped KV backed by SQLite).
 - `app/core/orchestrator.py` — `Orchestrator` (parallel health checks, `topology_summary()`).
 - `app/clients/colab_client.py` — `ColabAPIClient` (`/health`, `/tts/clone`, `/tts/synthesize`, `/vision/receipt`).
 - `app/clients/tts_client.py` — `TTSClient` (`local | colab | auto` fallback).
-- `app/clients/cpanel_client.py` — `CPanelMirrorClient` (`ia.lexsank.xyz` health/heartbeat).
+- `app/clients/cpanel_client.py` — `CPanelMirrorClient` (`ia.lexsank.xyz` health/heartbeat/queue/ack).
+- `app/clients/drive_client.py` — `DriveClient` (snapshots JSON atómicos hacia carpeta Drive `1OwCTlX2i-1u0LruhilXifP7jHdnfACtp`, `POST /api/v1/backup/drive`).
 - `app/workers/ddns_updater.py` — `DdnsUpdater` (TTL lock, retry/backoff with jitter, never leaks URL).
 - `app/workers/mirror_sync.py` — `MirrorSyncWorker` (heartbeat + drain/ack `sync_queue` from `ia.lexsank.xyz`, TTL lock).
 - `app/modules/tasks_work.py` — M1 CRUD (`/api/v1/tasks`: tareas, instalaciones, incidentes, paginación, `Idempotency-Key`, `visibility_scope`).

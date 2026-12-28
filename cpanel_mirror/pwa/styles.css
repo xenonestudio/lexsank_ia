@@ -115,7 +115,7 @@ html, body {
 
 .segmented {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: var(--space-1);
   background: var(--bg-subtle);
   padding: var(--space-1);
@@ -130,9 +130,10 @@ html, body {
   background: transparent;
   color: var(--text-secondary);
   font: inherit;
-  font-size: 0.875rem;
+  font-size: 0.78rem;
   font-weight: 600;
   cursor: pointer;
+  padding: 0 4px;
   transition: background 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms ease, transform 90ms ease;
 }
 

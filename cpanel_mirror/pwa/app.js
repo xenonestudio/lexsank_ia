@@ -78,7 +78,11 @@
           ? item.payload.title
           : item.entity === 'daily_checks'
             ? `Chequeo: ${item.payload.check_type}`
-            : `Nota: ${item.payload.key}`;
+            : item.entity === 'finance_entries'
+              ? `${item.payload.currency} ${(item.payload.amount_cents / 100).toFixed(2)} — ${item.payload.description}`
+              : item.entity === 'somatic_logs'
+                ? `Cuerpo: ${item.payload.mood} (fatiga ${item.payload.fatigue_level})`
+                : `Nota: ${item.payload.key}`;
       const tag = document.createElement('code');
       tag.textContent = item.entity;
       li.append(label, tag);
@@ -192,6 +196,55 @@
         unavailable_min: Number(document.getElementById('check-unavail').value || 0),
         idle_min: Number(document.getElementById('check-idle').value || 0),
         notes: document.getElementById('check-notes').value.trim(),
+        created_at: new Date().toISOString(),
+      },
+      'private'
+    );
+    e.target.reset();
+  });
+
+  // M5 Finance form
+  document.getElementById('form-finance').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const amountRaw = Number(document.getElementById('fin-amount').value || 0);
+    const desc = document.getElementById('fin-desc').value.trim();
+    if (!desc || amountRaw <= 0) return;
+    const accType = document.getElementById('fin-account').value;
+    enqueue(
+      'finance_entries',
+      {
+        id: makeId('f'),
+        account_type: accType,
+        account_name: accType.charAt(0).toUpperCase() + accType.slice(1),
+        currency: document.getElementById('fin-currency').value,
+        entry_type: document.getElementById('fin-type').value,
+        amount_cents: Math.round(amountRaw * 100),
+        tax_iva_cents: 0,
+        status: 'disponible',
+        description: desc,
+        is_unnecessary: document.getElementById('fin-unnecessary').checked,
+        occurred_at: new Date().toISOString(),
+      },
+      'private'
+    );
+    e.target.reset();
+  });
+
+  // M10 Somatic form
+  document.getElementById('form-somatic').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const mood = document.getElementById('som-mood').value.trim();
+    if (!mood) return;
+    enqueue(
+      'somatic_logs',
+      {
+        id: makeId('s'),
+        hydration_level: Number(document.getElementById('som-hydration').value || 5),
+        hunger_level: Number(document.getElementById('som-hunger').value || 5),
+        fatigue_level: Number(document.getElementById('som-fatigue').value || 5),
+        pain_level: Number(document.getElementById('som-pain').value || 0),
+        mood,
+        partner_tension: 0,
         created_at: new Date().toISOString(),
       },
       'private'

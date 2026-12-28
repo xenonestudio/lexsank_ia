@@ -25,8 +25,10 @@
     </header>
 
     <div class="segmented" role="tablist" aria-label="Módulos de captura">
-      <button class="tab-btn" role="tab" id="tab-task" aria-controls="panel-task" aria-selected="true" type="button">Tarea (M1)</button>
-      <button class="tab-btn" role="tab" id="tab-check" aria-controls="panel-check" aria-selected="false" type="button">Chequeo (M3)</button>
+      <button class="tab-btn" role="tab" id="tab-task" aria-controls="panel-task" aria-selected="true" type="button">Tarea</button>
+      <button class="tab-btn" role="tab" id="tab-check" aria-controls="panel-check" aria-selected="false" type="button">Día</button>
+      <button class="tab-btn" role="tab" id="tab-finance" aria-controls="panel-finance" aria-selected="false" type="button">Gasto</button>
+      <button class="tab-btn" role="tab" id="tab-somatic" aria-controls="panel-somatic" aria-selected="false" type="button">Cuerpo</button>
       <button class="tab-btn" role="tab" id="tab-note" aria-controls="panel-note" aria-selected="false" type="button">Nota</button>
     </div>
 
@@ -96,6 +98,81 @@
           <textarea id="check-notes" maxlength="1000" placeholder="Contexto breve del bloque..."></textarea>
         </div>
         <button class="btn btn-primary" type="submit">Registrar chequeo</button>
+      </form>
+    </section>
+
+    <section class="panel" id="panel-finance" role="tabpanel" aria-labelledby="tab-finance" hidden>
+      <form id="form-finance">
+        <div class="field-row">
+          <div class="field">
+            <label for="fin-type">Tipo</label>
+            <select id="fin-type">
+              <option value="expense">Gasto</option>
+              <option value="income">Ingreso</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="fin-currency">Moneda</label>
+            <select id="fin-currency">
+              <option value="USD">USD</option>
+              <option value="USDT">USDT</option>
+              <option value="VES">VES</option>
+              <option value="COP">COP</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="fin-amount">Monto</label>
+            <input id="fin-amount" type="number" step="0.01" min="0" placeholder="12.50" required>
+          </div>
+          <div class="field">
+            <label for="fin-account">Cuenta</label>
+            <select id="fin-account">
+              <option value="efectivo">Efectivo</option>
+              <option value="banco">Banco</option>
+              <option value="binance">Binance</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="fin-desc">Descripción</label>
+          <input id="fin-desc" type="text" maxlength="240" placeholder="Ej. Almuerzo ruta / Repuesto" required>
+        </div>
+        <div class="field">
+          <label><input id="fin-unnecessary" type="checkbox"> Marcar como gasto innecesario</label>
+        </div>
+        <button class="btn btn-primary" type="submit">Registrar movimiento</button>
+      </form>
+    </section>
+
+    <section class="panel" id="panel-somatic" role="tabpanel" aria-labelledby="tab-somatic" hidden>
+      <form id="form-somatic">
+        <div class="field-row">
+          <div class="field">
+            <label for="som-hydration">Hidratación (1–10)</label>
+            <input id="som-hydration" type="number" min="1" max="10" value="6" required>
+          </div>
+          <div class="field">
+            <label for="som-hunger">Hambre (1–10)</label>
+            <input id="som-hunger" type="number" min="1" max="10" value="4" required>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="som-fatigue">Fatiga (1–10)</label>
+            <input id="som-fatigue" type="number" min="1" max="10" value="4" required>
+          </div>
+          <div class="field">
+            <label for="som-pain">Dolor (0–10)</label>
+            <input id="som-pain" type="number" min="0" max="10" value="0" required>
+          </div>
+        </div>
+        <div class="field">
+          <label for="som-mood">Estado de ánimo</label>
+          <input id="som-mood" type="text" maxlength="64" placeholder="enfocado, cansado, tranquilo..." required>
+        </div>
+        <button class="btn btn-primary" type="submit">Guardar estado físico</button>
       </form>
     </section>
 
