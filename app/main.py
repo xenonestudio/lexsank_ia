@@ -18,12 +18,13 @@ from app.clients.tts_client import TTSClient
 from app.config import Settings, get_settings
 from app.core.context_engine import ContextEngine
 from app.core.orchestrator import Orchestrator
-from app.core.security import SECURITY_HEADERS, require_admin_telemetry_token
+from app.core.security import SECURITY_HEADERS, require_admin_telemetry_token, require_api_token
 from app.modules.conflicts import router as conflicts_router
 from app.modules.daily_check import router as daily_check_router
 from app.modules.debts_favors import router as debts_favors_router
 from app.modules.decisions import router as decisions_router
 from app.modules.finance import router as finance_router
+from app.modules.media_ai import router as media_ai_router
 from app.modules.metacognition import router as metacognition_router
 from app.modules.mobility import router as mobility_router
 from app.modules.social_graph import router as social_graph_router
@@ -111,6 +112,7 @@ def create_app(
     app.state.store = store
     app.state.context_engine = context_engine
     app.state.orchestrator = orchestrator
+    app.state.colab_client = colab_client
     app.state.tts_client = tts_client
     app.state.ddns_updater = ddns_updater
     app.state.mirror_sync = mirror_sync
@@ -198,16 +200,21 @@ def create_app(
         )
         return ApiEnvelope(ok=True, data=payload)
 
-    app.include_router(tasks_work_router)
-    app.include_router(debts_favors_router)
-    app.include_router(daily_check_router)
-    app.include_router(mobility_router)
-    app.include_router(finance_router)
-    app.include_router(decisions_router)
-    app.include_router(social_graph_router)
-    app.include_router(conflicts_router)
-    app.include_router(somatic_router)
-    app.include_router(metacognition_router)
+    _api_auth = [Depends(require_api_token)]
+    for module_router in (
+        tasks_work_router,
+        debts_favors_router,
+        daily_check_router,
+        mobility_router,
+        finance_router,
+        decisions_router,
+        social_graph_router,
+        conflicts_router,
+        somatic_router,
+        metacognition_router,
+        media_ai_router,
+    ):
+        app.include_router(module_router, dependencies=_api_auth)
 
     return app
 

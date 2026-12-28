@@ -19,7 +19,30 @@ def _client(tmp_path: Path) -> TestClient:
         COLAB_API_BASE_URL="",
         TELEMETRY_ADMIN_TOKEN="test-admin-token",
     )
-    return TestClient(create_app(settings, start_background_workers=False))
+    return TestClient(
+        create_app(settings, start_background_workers=False),
+        headers={"Authorization": "Bearer test-admin-token"},
+    )
+
+
+def test_m1_m5_and_media_require_bearer_auth(tmp_path: Path) -> None:
+    settings = Settings(
+        LEXAI_ENV="test",
+        LEXAI_DB_PATH=str(tmp_path / "auth_check.sqlite3"),
+        TELEMETRY_ADMIN_TOKEN="test-admin-token",
+        MOBILE_SYNC_TOKEN="test-mobile-token",
+    )
+    anon = TestClient(create_app(settings, start_background_workers=False))
+    assert anon.get("/api/v1/tasks").status_code == 401
+    assert anon.get("/api/v1/finance/summary").status_code == 401
+    assert anon.post("/api/v1/tts/synthesize", json={"voice_id": "v1", "text": "hola"}).status_code == 401
+    assert anon.post("/api/v1/vision/receipt").status_code == 401
+
+    mobile = TestClient(
+        create_app(settings, start_background_workers=False),
+        headers={"Authorization": "Bearer test-mobile-token"},
+    )
+    assert mobile.get("/api/v1/tasks").status_code == 200
 
 
 def test_m1_tasks_crud_and_idempotency(tmp_path: Path) -> None:

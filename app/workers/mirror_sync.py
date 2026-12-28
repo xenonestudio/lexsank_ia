@@ -138,6 +138,69 @@ class MirrorSyncWorker:
                 )
             return True
 
+        if entity == "finance_entries" and operation == "upsert":
+            eid = str(payload.get("id") or uuid.uuid4())
+            desc = str(payload.get("description", "")).strip().replace("\x00", "")
+            if not desc:
+                return False
+            now = utc_now_iso()
+            with self._store.connection() as conn:
+                conn.execute(
+                    """
+                    INSERT OR IGNORE INTO finance_entries (
+                        id, account_type, account_name, currency, entry_type,
+                        amount_cents, tax_iva_cents, status, description, payer,
+                        is_unnecessary, visibility_scope, source_node, occurred_at, created_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+                    """,
+                    (
+                        eid,
+                        str(payload.get("account_type", "efectivo")),
+                        str(payload.get("account_name", "General"))[:80],
+                        str(payload.get("currency", "USD")),
+                        str(payload.get("entry_type", "expense")),
+                        max(0, int(payload.get("amount_cents", 0))),
+                        max(0, int(payload.get("tax_iva_cents", 0))),
+                        str(payload.get("status", "disponible")),
+                        desc[:240],
+                        str(payload.get("payer", ""))[:100] or None,
+                        int(bool(payload.get("is_unnecessary", False))),
+                        scope,
+                        source_node,
+                        str(payload.get("occurred_at", now)),
+                        now,
+                    ),
+                )
+            return True
+
+        if entity == "somatic_logs" and operation == "upsert":
+            sid = str(payload.get("id") or uuid.uuid4())
+            with self._store.connection() as conn:
+                conn.execute(
+                    """
+                    INSERT OR IGNORE INTO somatic_logs (
+                        id, hydration_level, hunger_level, fatigue_level, pain_level,
+                        injury_notes, mood, partner_tension, subtle_signals,
+                        visibility_scope, source_node, created_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+                    """,
+                    (
+                        sid,
+                        max(1, min(10, int(payload.get("hydration_level", 5)))),
+                        max(1, min(10, int(payload.get("hunger_level", 5)))),
+                        max(1, min(10, int(payload.get("fatigue_level", 5)))),
+                        max(0, min(10, int(payload.get("pain_level", 0)))),
+                        str(payload.get("injury_notes", ""))[:300] or None,
+                        str(payload.get("mood", "neutral"))[:64],
+                        max(0, min(10, int(payload.get("partner_tension", 0)))),
+                        str(payload.get("subtle_signals", ""))[:600] or None,
+                        scope,
+                        source_node,
+                        str(payload.get("created_at", utc_now_iso())),
+                    ),
+                )
+            return True
+
         return False
 
     async def run_once(self) -> JobRunRecord:

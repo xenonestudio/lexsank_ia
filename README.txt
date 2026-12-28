@@ -1,19 +1,19 @@
-# Proyecto Lexai Ultimate (Fase 1)
+# Proyecto Lexai Ultimate (Fases 1–3 + PWA + Espejo 24/7)
 
 Extensión cognitiva, estratégica y operativa personal con arquitectura **local-first** y respaldo híbrido.
 
-## Alcance actual (Fase 1)
+## Alcance actual
 **Qué hace:**
-- Expone el núcleo FastAPI (`/api/v1/health`, `/api/v1/telemetry`, `/api/v1/orchestrate/status`, `/api/v1/ddns/status`).
-- Inicializa SQLite en modo WAL con claves foráneas y tablas base para contexto, telemetría y ejecución de workers (`job_runs`, `job_locks`).
-- Integra clientes asíncronos desacoplados para Google Colab T4 (`TTS` / visión de recibos), worker local Qwen3-TTS (`local | colab | auto`) y espejo Producción 1 (`https://ia.lexsank.xyz`, `/public_html/ia`).
-- Incluye worker de actualización DDNS periódico con lock anti-solapamiento y reintentos con backoff para `localpc.lexsank.xyz`.
-- Incluye notebook `colab/lexai_colab_server.ipynb` listo para desplegar en GPU T4.
+- Expone el núcleo FastAPI con los 10 routers de los módulos **M1–M11**, protegidos con autenticación Bearer (`TELEMETRY_ADMIN_TOKEN` / `MOBILE_SYNC_TOKEN`).
+- Expone `/api/v1/health`, `/api/v1/ddns/status`, `/api/v1/orchestrate/status`, `/api/v1/sync/status`, `/api/v1/telemetry`, `/api/v1/sync/run`, `/api/v1/tts/synthesize` y `/api/v1/vision/receipt`.
+- Inicializa SQLite en modo WAL (17 tablas con claves foráneas, locks TTL, métricas e `idempotency_keys`).
+- Sincroniza bidireccionalmente con el espejo Producción 1 (`https://ia.lexsank.xyz`, `/public_html/ia`) incluyendo `context_kv`, `tasks_work`, `daily_checks`, `finance_entries` y `somatic_logs`.
+- Incluye **PWA móvil offline** en `https://ia.lexsank.xyz/pwa/` (cola `localStorage`, Service Worker y CSP same-origin).
+- Incluye worker DDNS periódico para `localpc.lexsank.xyz`, script HTTPS (`scripts/start_local_https.ps1`) y notebook GPU T4 `colab/lexai_colab_server.ipynb` (`Qwen3-TTS`).
 
-**Qué no hace todavía:**
-- No implementa aún los módulos funcionales M1–M11 (CRUD de tareas, finanzas, grafo social, etc.).
-- No ejecuta clonación local en GPU (no se detectó GPU NVIDIA en este equipo; usar `TTS_MODE=colab`).
-- No sincroniza aún contra Google Drive en tiempo real (preparado para Fase 2).
+**Pendiente:**
+- Sincronización directa contra Google Drive (`drive_client`) y conexión de un modelo VLM real en `/vision/receipt`.
+- Separación futura de `app/storage/db.py` en `migrations.py` al seguir creciendo el esquema.
 
 ## Stack
 - Python 3.12+ / 3.13, FastAPI, Pydantic v2, httpx, SQLite (WAL), pytest.

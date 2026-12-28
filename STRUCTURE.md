@@ -7,7 +7,7 @@ Local-first cognitive assistant backend (FastAPI + SQLite WAL) with hybrid failo
 - `app/config.py` — `Settings` (Pydantic BaseSettings), `get_settings()`.
 - `app/storage/schemas.py` — `ApiEnvelope[T]`, `HealthPublicPayload`, `TelemetryPayload`, `DdnsStatusPayload`, `JobRunRecord`, `VisibilityScope`.
 - `app/storage/db.py` — `SQLiteStore` (WAL, `busy_timeout`, `foreign_keys=ON`, `job_locks`, `job_runs`, `request_metrics`, `context_kv`).
-- `app/core/security.py` — `verify_bearer_token()`, `require_admin_telemetry_token()`, `filter_by_visibility_scope()`, `sanitize_error_code()`, `SECURITY_HEADERS`.
+- `app/core/security.py` — `verify_bearer_token()`, `require_admin_telemetry_token()`, `require_api_token()`, `filter_by_visibility_scope()`, `sanitize_error_code()`, `SECURITY_HEADERS`.
 - `app/core/context_engine.py` — `ContextEngine` (scoped KV backed by SQLite).
 - `app/core/orchestrator.py` — `Orchestrator` (parallel health checks, `topology_summary()`).
 - `app/clients/colab_client.py` — `ColabAPIClient` (`/health`, `/tts/clone`, `/tts/synthesize`, `/vision/receipt`).
@@ -25,7 +25,8 @@ Local-first cognitive assistant backend (FastAPI + SQLite WAL) with hybrid failo
 - `app/modules/conflicts.py` — M8 (`/api/v1/conflicts`: compartimentación `circle_scope`, legitimidad y escalada).
 - `app/modules/somatic.py` — M10 (`/api/v1/somatic` y `/latest`: hidratación, hambre, fatiga, dolor, tensión y señales sutiles).
 - `app/modules/metacognition.py` — M11 (`/api/v1/metacognition` y `/calibration`: reflexiones, intuiciones, valores, espacio negativo y calibración semanal).
+- `app/modules/media_ai.py` — IA media (`/api/v1/tts/synthesize` y `/api/v1/vision/receipt`, protegidos con Bearer).
 - `colab/lexai_colab_server.ipynb` — Colab GPU T4 FastAPI server + Cloudflare Tunnel.
 - `cpanel_mirror/` — lightweight PHP 8+ / SQLite WAL 24/7 contingency mirror deployed to `https://ia.lexsank.xyz` (`/public_html/ia`): `index.php`, `src/Db.php`, `src/Security.php`, `.htaccess`, `data/.htaccess`, `config.example.php` (`config.local.php` gitignored).
 - `cpanel_mirror/pwa/` — offline-first mobile PWA deployed to `https://ia.lexsank.xyz/pwa/` (`index.html`, `styles.css`, `app.js`, `sw.js`, `manifest.webmanifest`, `icon.svg`, `.htaccess` same-origin CSP).
-- `tests/test_health_and_ddns.py`, `tests/test_phase2_modules.py`, `tests/test_phase3_modules.py`, `tests/test_mirror_sync.py` — isolated pytest suites (14 tests passing).
+- `tests/test_health_and_ddns.py`, `tests/test_phase2_modules.py`, `tests/test_phase3_modules.py`, `tests/test_mirror_sync.py` — isolated pytest suites (15 tests passing).

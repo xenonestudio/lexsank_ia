@@ -19,7 +19,10 @@ def _client(tmp_path: Path) -> TestClient:
         COLAB_API_BASE_URL="",
         TELEMETRY_ADMIN_TOKEN="test-admin-token",
     )
-    return TestClient(create_app(settings, start_background_workers=False))
+    return TestClient(
+        create_app(settings, start_background_workers=False),
+        headers={"Authorization": "Bearer test-admin-token"},
+    )
 
 
 def test_m2_debts_favors_balance(tmp_path: Path) -> None:

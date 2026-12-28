@@ -63,5 +63,5 @@ class Orchestrator:
             "tts_mode": self._settings.TTS_MODE,
             "colab_configured": self._colab.is_configured,
             "drive_folder_id": self._settings.GOOGLE_DRIVE_FOLDER_ID,
-            "phase": "phase_1_core_voice_hybrid",
+            "phase": "phase_3_full_m1_m11_pwa",
         }
