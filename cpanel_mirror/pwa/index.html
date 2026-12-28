@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<!-- LexSank - lexsank@lexsank.xyz - http://lexsank.xyz -->
+<!-- Creado: 2026-12-28 | Editado: 2026-12-28 -->
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f1115">
+  <title>Lexai Ultimate — Captura Rápida</title>
+  <link rel="manifest" href="/pwa/manifest.webmanifest">
+  <link rel="icon" href="/pwa/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/pwa/styles.css">
+</head>
+<body>
+  <main class="app-shell">
+    <header class="top-bar">
+      <div class="brand">
+        <h1>Lexai Ultimate</h1>
+        <p>Captura rápida offline · sync con tu nodo local</p>
+      </div>
+      <div id="net-chip" class="status-chip" aria-live="polite">
+        <span class="status-dot"></span>
+        <span id="net-text">En línea</span>
+      </div>
+    </header>
+
+    <div class="segmented" role="tablist" aria-label="Módulos de captura">
+      <button class="tab-btn" role="tab" id="tab-task" aria-controls="panel-task" aria-selected="true" type="button">Tarea (M1)</button>
+      <button class="tab-btn" role="tab" id="tab-check" aria-controls="panel-check" aria-selected="false" type="button">Chequeo (M3)</button>
+      <button class="tab-btn" role="tab" id="tab-note" aria-controls="panel-note" aria-selected="false" type="button">Nota</button>
+    </div>
+
+    <section class="panel" id="panel-task" role="tabpanel" aria-labelledby="tab-task">
+      <form id="form-task">
+        <div class="field">
+          <label for="task-title">Tarea o instalación</label>
+          <input id="task-title" type="text" maxlength="160" placeholder="Ej. Revisar inversor cliente centro" required>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="task-category">Categoría</label>
+            <select id="task-category">
+              <option value="trabajo">Trabajo</option>
+              <option value="hogar">Hogar</option>
+              <option value="amistades">Amistades</option>
+              <option value="conocidos">Conocidos</option>
+              <option value="otros">Otros</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="task-difficulty">Dificultad</label>
+            <select id="task-difficulty">
+              <option value="facil">Fácil</option>
+              <option value="dificil">Difícil</option>
+              <option value="complicado">Complicado</option>
+              <option value="incompleto">Incompleto</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label><input id="task-incident" type="checkbox"> Marcar como incidente / reclamo</label>
+        </div>
+        <button class="btn btn-primary" type="submit">Guardar en cola</button>
+      </form>
+    </section>
+
+    <section class="panel" id="panel-check" role="tabpanel" aria-labelledby="tab-check" hidden>
+      <form id="form-check">
+        <div class="field-row">
+          <div class="field">
+            <label for="check-type">Tipo</label>
+            <select id="check-type">
+              <option value="morning">Matutino</option>
+              <option value="periodic">Periódico</option>
+              <option value="unavailability">Indisponibilidad</option>
+              <option value="idle_window">Tiempo muerto</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="check-energy">Energía (1–10)</label>
+            <input id="check-energy" type="number" min="1" max="10" placeholder="8">
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="check-unavail">Ocupado (min)</label>
+            <input id="check-unavail" type="number" min="0" max="1440" value="0">
+          </div>
+          <div class="field">
+            <label for="check-idle">Tiempo muerto (min)</label>
+            <input id="check-idle" type="number" min="0" max="1440" value="0">
+          </div>
+        </div>
+        <div class="field">
+          <label for="check-notes">Notas</label>
+          <textarea id="check-notes" maxlength="1000" placeholder="Contexto breve del bloque..."></textarea>
+        </div>
+        <button class="btn btn-primary" type="submit">Registrar chequeo</button>
+      </form>
+    </section>
+
+    <section class="panel" id="panel-note" role="tabpanel" aria-labelledby="tab-note" hidden>
+      <form id="form-note">
+        <div class="field">
+          <label for="note-key">Clave de contexto</label>
+          <input id="note-key" type="text" maxlength="64" value="quick_note" placeholder="mood_now, intuicion, etc.">
+        </div>
+        <div class="field">
+          <label for="note-text">Detalle</label>
+          <textarea id="note-text" maxlength="1000" placeholder="Estado físico, emocional o intuición rápida..." required></textarea>
+        </div>
+        <button class="btn btn-primary" type="submit">Guardar nota</button>
+      </form>
+    </section>
+
+    <section class="sync-bar" aria-label="Estado de sincronización">
+      <div class="sync-meta" id="queue-count">0 pendiente(s)</div>
+      <button class="btn btn-secondary" id="btn-sync" type="button">Sincronizar</button>
+    </section>
+
+    <ul class="queue-list" id="queue-list" aria-label="Cola local reciente"></ul>
+
+    <details class="settings">
+      <summary>Ajustes de sincronización</summary>
+      <div class="settings-body">
+        <div class="field">
+          <label for="mobile-token">MOBILE_SYNC_TOKEN (solo en este dispositivo)</label>
+          <input id="mobile-token" type="password" autocomplete="off" placeholder="Pega tu MOBILE_SYNC_TOKEN">
+        </div>
+        <button class="btn btn-secondary" id="btn-save-token" type="button">Guardar token</button>
+      </div>
+    </details>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="/pwa/app.js" defer></script>
+</body>
+</html>
