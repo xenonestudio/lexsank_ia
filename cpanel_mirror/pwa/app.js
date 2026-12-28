@@ -24,6 +24,7 @@
   const refAudioInfo = document.getElementById('cfg-audio-info');
   const refAudioPreview = document.getElementById('cfg-audio-preview');
   const refAudioDownload = document.getElementById('cfg-audio-download');
+  const voiceUploadBtn = document.getElementById('btn-voice-upload');
   const recStartBtn = document.getElementById('btn-rec-start');
   const recStopBtn = document.getElementById('btn-rec-stop');
   const recStatusEl = document.getElementById('cfg-rec-status');
@@ -32,6 +33,7 @@
   let recTimerId = 0;
   let recStartedAt = 0;
   let currentAudioUrl = '';
+  let currentAudioBlob = null;
 
   function openVoiceDb() {
     return new Promise((resolve, reject) => {
@@ -77,12 +79,51 @@
 
   function showAudioClip(blob, label) {
     if (currentAudioUrl) URL.revokeObjectURL(currentAudioUrl);
+    currentAudioBlob = blob;
     currentAudioUrl = URL.createObjectURL(blob);
     refAudioPreview.src = currentAudioUrl;
     refAudioPreview.hidden = false;
     refAudioDownload.href = currentAudioUrl;
     refAudioDownload.hidden = false;
+    voiceUploadBtn.hidden = false;
     refAudioInfo.textContent = label;
+  }
+
+  async function uploadVoiceToServer(blob) {
+    const token = (window.localStorage.getItem(TOKEN_KEY) || '').trim();
+    if (!token) {
+      recStatusEl.textContent = 'Audio guardado en app. Pega MOBILE_SYNC_TOKEN y pulsa "Subir voz ahora".';
+      return false;
+    }
+    if (!navigator.onLine) {
+      recStatusEl.textContent = 'Sin conexión: audio guardado en app; pulsa "Subir voz ahora" al volver red.';
+      return false;
+    }
+    const voiceId = (document.getElementById('cfg-voice-id').value || 'lexsank').trim() || 'lexsank';
+    const refText = (document.getElementById('cfg-ref-text').value || '').trim();
+    const form = new FormData();
+    form.append('voice_id', voiceId);
+    form.append('ref_text', refText);
+    form.append('audio', blob, `${voiceId}.wav`);
+
+    recStatusEl.textContent = 'Subiendo audio WAV a ia.lexsank.xyz…';
+    try {
+      const resp = await fetch('/api/v1/voice/upload', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+        body: form,
+      });
+      if (resp.ok) {
+        recStatusEl.textContent = `Voz guardada automáticamente en el servidor (${voiceId}).`;
+        showToast('Voz subida y lista para clonar');
+        return true;
+      }
+      recStatusEl.textContent = `No se pudo subir (HTTP ${resp.status}). Verifica MOBILE_SYNC_TOKEN.`;
+      return false;
+    } catch {
+      recStatusEl.textContent = 'Error de red al subir; quedó guardada en la app.';
+      return false;
+    }
   }
 
   const DEFAULT_SETTINGS = {
@@ -415,9 +456,14 @@
     const kb = (res.blob.size / 1024).toFixed(1);
     const label = `WAV PCM16 · ${res.durationSec}s · ${res.sampleRate} Hz mono · ${kb} KB (guardado en app)`;
     showAudioClip(res.blob, label);
-    recStatusEl.textContent = `Grabación lista (${res.durationSec}s).`;
     await saveVoiceClip({ blob: res.blob, label, saved_at: new Date().toISOString() });
-    showToast('Voz guardada en formato WAV');
+    await uploadVoiceToServer(res.blob);
+  });
+
+  voiceUploadBtn.addEventListener('click', async () => {
+    if (currentAudioBlob) {
+      await uploadVoiceToServer(currentAudioBlob);
+    }
   });
 
   refAudioInput.addEventListener('change', async () => {
@@ -426,12 +472,14 @@
       refAudioInfo.textContent = 'Sin audio guardado.';
       refAudioPreview.hidden = true;
       refAudioDownload.hidden = true;
+      voiceUploadBtn.hidden = true;
       return;
     }
     const kb = (file.size / 1024).toFixed(1);
     const label = `${file.name} (${kb} KB) — guardado en app`;
     showAudioClip(file, label);
     await saveVoiceClip({ blob: file, label, saved_at: new Date().toISOString() });
+    await uploadVoiceToServer(file);
   });
 
   document.getElementById('form-settings').addEventListener('submit', (e) => {

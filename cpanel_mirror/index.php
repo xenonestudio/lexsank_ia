@@ -225,4 +225,74 @@ if ($method === 'POST' && $path === '/api/v1/sync/ack') {
     respond(200, true, ['acked' => $stmt->rowCount()]);
 }
 
+if ($method === 'POST' && $path === '/api/v1/voice/upload') {
+    $allowed = [
+        (string)($config['cpanel_api_token'] ?? ''),
+        (string)($config['mobile_sync_token'] ?? ''),
+    ];
+    if (!Security::verifyAnyBearer($allowed)) {
+        respond(401, false, null, ['code' => 'UNAUTHORIZED', 'message' => 'Token inválido o ausente.']);
+    }
+    $rawVoiceId = trim((string)($_POST['voice_id'] ?? 'lexsank'));
+    $voiceId = preg_replace('/[^a-zA-Z0-9_-]/', '', $rawVoiceId) ?? '';
+    if ($voiceId === '' || strlen($voiceId) > 48) {
+        respond(422, false, null, ['code' => 'INVALID_VOICE_ID', 'message' => 'voice_id inválido.']);
+    }
+    $refText = trim(str_replace("\0", '', (string)($_POST['ref_text'] ?? '')));
+    if (!isset($_FILES['audio']) || !is_array($_FILES['audio']) || ($_FILES['audio']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+        respond(400, false, null, ['code' => 'AUDIO_MISSING', 'message' => 'No se recibió el archivo de audio WAV.']);
+    }
+    $tmpFile = (string)$_FILES['audio']['tmp_name'];
+    $size = (int)($_FILES['audio']['size'] ?? 0);
+    if ($size <= 44 || $size > 10 * 1024 * 1024) {
+        respond(400, false, null, ['code' => 'INVALID_AUDIO_SIZE', 'message' => 'Tamaño de audio inválido (máx 10 MB).']);
+    }
+    $rawBytes = file_get_contents($tmpFile);
+    if ($rawBytes === false || substr($rawBytes, 0, 4) !== 'RIFF' || substr($rawBytes, 8, 4) !== 'WAVE') {
+        respond(415, false, null, ['code' => 'INVALID_WAV_MAGIC', 'message' => 'El archivo no es un WAV válido (RIFF/WAVE).']);
+    }
+    $voicesDir = __DIR__ . '/data/voices';
+    if (!is_dir($voicesDir) && !mkdir($voicesDir, 0750, true) && !is_dir($voicesDir)) {
+        respond(500, false, null, ['code' => 'STORAGE_ERROR', 'message' => 'No se pudo preparar directorio de voces.']);
+    }
+    $wavTmp = $voicesDir . '/' . $voiceId . '.wav.tmp';
+    $wavFinal = $voicesDir . '/' . $voiceId . '.wav';
+    file_put_contents($wavTmp, $rawBytes, LOCK_EX);
+    rename($wavTmp, $wavFinal);
+
+    $meta = [
+        'voice_id' => $voiceId,
+        'ref_text' => substr($refText, 0, 1000),
+        'size_bytes' => strlen($rawBytes),
+        'updated_at' => $utcNow,
+    ];
+    file_put_contents($voicesDir . '/' . $voiceId . '.json', json_encode($meta, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), LOCK_EX);
+    respond(201, true, $meta);
+}
+
+if ($method === 'GET' && preg_match('#^/api/v1/voice/([a-zA-Z0-9_-]{1,48})$#', $path, $m)) {
+    $allowed = [
+        (string)($config['cpanel_api_token'] ?? ''),
+        (string)($config['mobile_sync_token'] ?? ''),
+    ];
+    if (!Security::verifyAnyBearer($allowed)) {
+        respond(401, false, null, ['code' => 'UNAUTHORIZED', 'message' => 'Token inválido o ausente.']);
+    }
+    $voiceId = $m[1];
+    $voicesDir = __DIR__ . '/data/voices';
+    $metaFile = $voicesDir . '/' . $voiceId . '.json';
+    $wavFile = $voicesDir . '/' . $voiceId . '.wav';
+    if (!is_file($wavFile)) {
+        respond(404, false, null, ['code' => 'VOICE_NOT_FOUND', 'message' => 'No hay audio guardado para ese voice_id.']);
+    }
+    if (($_GET['meta'] ?? '') === '1') {
+        $meta = is_file($metaFile) ? json_decode((string)file_get_contents($metaFile), true) : ['voice_id' => $voiceId];
+        respond(200, true, is_array($meta) ? $meta : ['voice_id' => $voiceId]);
+    }
+    header('Content-Type: audio/wav');
+    header('Content-Length: ' . filesize($wavFile));
+    readfile($wavFile);
+    exit;
+}
+
 respond(404, false, null, ['code' => 'NOT_FOUND', 'message' => 'Ruta no encontrada.']);
